@@ -17,12 +17,14 @@ class GenaiProcessingServiceImpl(private val publisher: GenaiResultPublisher, pr
             engine.summarize(request.extractedText)
         } catch (exception: Exception) {
             publisher.publish(result(request, GenaiResultStatus.FAILED))
-            logger.warn(
-                "[GENAI] - ACTION: processFailed: jobId: {}, documentId: {}, attemptId: {}, exceptionType: {}",
+            logger.error(
+                "[GENAI] - ACTION: processFailed: jobId: {}, documentId: {}, attemptId: {}, exceptionType: {}, causeType: {}, stackTrace: {}",
                 request.jobId,
                 request.documentId,
                 request.attemptId,
                 exception.javaClass.name,
+                exception.cause?.javaClass?.name,
+                exception.stackTrace.contentToString(),
             )
 
             return

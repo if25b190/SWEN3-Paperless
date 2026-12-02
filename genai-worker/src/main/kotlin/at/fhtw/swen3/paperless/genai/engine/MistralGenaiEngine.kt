@@ -1,6 +1,9 @@
 package at.fhtw.swen3.paperless.genai.engine
 
 import at.fhtw.swen3.paperless.genai.config.GenaiWorkerProperties
+import at.fhtw.swen3.paperless.genai.exception.AppException
+import at.fhtw.swen3.paperless.genai.exception.GenaiJobInvalidException
+import at.fhtw.swen3.paperless.genai.exception.InternalServerException
 import org.slf4j.LoggerFactory
 import org.springframework.ai.chat.messages.SystemMessage
 import org.springframework.ai.chat.messages.UserMessage
@@ -17,7 +20,7 @@ class MistralGenaiEngine(private val properties: GenaiWorkerProperties) : GenaiE
             return ""
         }
         if (properties.apiKey.isBlank()) {
-            throw GenaiEngineException("Mistral API key is not configured")
+            throw InternalServerException()
         }
         val boundedText = text.take(properties.maxInputCharacters)
         val summary = try {
@@ -39,11 +42,11 @@ class MistralGenaiEngine(private val properties: GenaiWorkerProperties) : GenaiE
 
             response.result?.output?.text?.trim()
                 ?.takeIf(String::isNotBlank)
-                ?: throw GenaiEngineException("Mistral AI returned an empty summary")
-        } catch (exception: GenaiEngineException) {
+                ?: throw GenaiJobInvalidException()
+        } catch (exception: AppException) {
             throw exception
         } catch (exception: Exception) {
-            throw GenaiEngineException("Mistral AI summarization failed", exception)
+            throw InternalServerException(exception)
         }
         logger.info(
             "[GENAI] - ACTION: summarize: inputLength: {}, summaryLength: {}, model: {}",

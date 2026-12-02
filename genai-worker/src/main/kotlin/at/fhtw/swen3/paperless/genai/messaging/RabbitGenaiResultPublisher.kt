@@ -1,6 +1,7 @@
 package at.fhtw.swen3.paperless.genai.messaging
 
 import at.fhtw.swen3.paperless.genai.config.GenaiMessagingProperties
+import at.fhtw.swen3.paperless.genai.exception.GenaiPublishException
 import at.fhtw.swen3.paperless.genai.model.GenaiResult
 import org.springframework.amqp.AmqpException
 import org.springframework.amqp.core.MessageDeliveryMode
@@ -31,17 +32,17 @@ class RabbitGenaiResultPublisher(
             }, correlation)
             val confirm = correlation.future.get(properties.confirmTimeout.toMillis(), TimeUnit.MILLISECONDS)
             if (!confirm.ack() || correlation.returned != null) {
-                throw GenaiResultPublishException()
+                throw GenaiPublishException()
             }
         } catch (exception: InterruptedException) {
             Thread.currentThread().interrupt()
-            throw GenaiResultPublishException(exception)
+            throw GenaiPublishException(exception)
         } catch (exception: AmqpException) {
-            throw GenaiResultPublishException(exception)
+            throw GenaiPublishException(exception)
         } catch (exception: TimeoutException) {
-            throw GenaiResultPublishException(exception)
+            throw GenaiPublishException(exception)
         } catch (exception: ExecutionException) {
-            throw GenaiResultPublishException(exception)
+            throw GenaiPublishException(exception)
         }
     }
 }

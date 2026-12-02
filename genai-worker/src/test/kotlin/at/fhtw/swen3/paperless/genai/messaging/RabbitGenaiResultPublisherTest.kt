@@ -1,6 +1,7 @@
 package at.fhtw.swen3.paperless.genai.messaging
 
 import at.fhtw.swen3.paperless.genai.config.GenaiMessagingProperties
+import at.fhtw.swen3.paperless.genai.exception.GenaiPublishException
 import at.fhtw.swen3.paperless.genai.model.GenaiResult
 import at.fhtw.swen3.paperless.genai.model.GenaiResultStatus
 import at.fhtw.swen3.paperless.testsupport.any
@@ -61,7 +62,7 @@ class RabbitGenaiResultPublisherTest {
         stubSend { correlation -> correlation.future.complete(CorrelationData.Confirm(false, "rejected")) }
 
         // then
-        assertThatThrownBy { publisher().publish(result) }.isInstanceOf(GenaiResultPublishException::class.java)
+        assertThatThrownBy { publisher().publish(result) }.isInstanceOf(GenaiPublishException::class.java)
     }
 
     @Test
@@ -81,13 +82,13 @@ class RabbitGenaiResultPublisherTest {
         }
 
         // then
-        assertThatThrownBy { publisher().publish(result) }.isInstanceOf(GenaiResultPublishException::class.java)
+        assertThatThrownBy { publisher().publish(result) }.isInstanceOf(GenaiPublishException::class.java)
     }
 
     @Test
     fun confirmation_timeout_preserves_cause_ko() {
         // then
-        assertThatThrownBy { publisher().publish(result) }.isInstanceOf(GenaiResultPublishException::class.java)
+        assertThatThrownBy { publisher().publish(result) }.isInstanceOf(GenaiPublishException::class.java)
             .hasCauseInstanceOf(TimeoutException::class.java)
     }
 
@@ -106,7 +107,7 @@ class RabbitGenaiResultPublisherTest {
         // then
         assertThatThrownBy {
             publisher().publish(result)
-        }.isInstanceOf(GenaiResultPublishException::class.java).hasCause(failure)
+        }.isInstanceOf(GenaiPublishException::class.java).hasCause(failure)
     }
 
     @Test
@@ -115,7 +116,7 @@ class RabbitGenaiResultPublisherTest {
         Thread.currentThread().interrupt()
 
         // then
-        assertThatThrownBy { publisher().publish(result) }.isInstanceOf(GenaiResultPublishException::class.java)
+        assertThatThrownBy { publisher().publish(result) }.isInstanceOf(GenaiPublishException::class.java)
             .hasCauseInstanceOf(InterruptedException::class.java)
         assertThat(Thread.currentThread().isInterrupted).isTrue()
     }

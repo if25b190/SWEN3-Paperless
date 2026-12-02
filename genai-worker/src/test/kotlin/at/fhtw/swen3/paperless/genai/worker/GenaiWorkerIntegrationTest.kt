@@ -2,7 +2,7 @@ package at.fhtw.swen3.paperless.genai.worker
 
 import at.fhtw.swen3.paperless.genai.config.GenaiMessagingProperties
 import at.fhtw.swen3.paperless.genai.engine.GenaiEngine
-import at.fhtw.swen3.paperless.genai.engine.GenaiEngineException
+import at.fhtw.swen3.paperless.genai.exception.InternalServerException
 import at.fhtw.swen3.paperless.genai.model.GenaiRequest
 import at.fhtw.swen3.paperless.genai.model.GenaiResult
 import at.fhtw.swen3.paperless.genai.model.GenaiResultStatus
@@ -77,7 +77,7 @@ class GenaiWorkerIntegrationTest {
     fun genai_failure_is_reported_for_backend_retry_without_reprocessing_locally_ok() {
         // given
         val request = request()
-        `when`(engine.summarize(any())).thenThrow(GenaiEngineException("api unavailable"))
+        `when`(engine.summarize(any())).thenThrow(InternalServerException())
         // when
         template.send(properties.exchange, properties.routingKey, jsonMessage(request))
         // then

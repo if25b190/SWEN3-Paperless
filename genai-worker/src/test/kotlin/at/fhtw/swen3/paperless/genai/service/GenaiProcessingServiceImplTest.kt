@@ -1,7 +1,7 @@
 package at.fhtw.swen3.paperless.genai.service
 
 import at.fhtw.swen3.paperless.genai.engine.GenaiEngine
-import at.fhtw.swen3.paperless.genai.engine.GenaiEngineException
+import at.fhtw.swen3.paperless.genai.exception.InternalServerException
 import at.fhtw.swen3.paperless.genai.messaging.GenaiResultPublisher
 import at.fhtw.swen3.paperless.genai.model.GenaiRequest
 import at.fhtw.swen3.paperless.genai.model.GenaiResult
@@ -52,7 +52,7 @@ class GenaiProcessingServiceImplTest {
     @Test
     fun genai_failure_is_reported_for_backend_retry_ok() {
         // given
-        `when`(engine.summarize(request.extractedText)).thenThrow(GenaiEngineException("upstream unavailable"))
+        `when`(engine.summarize(request.extractedText)).thenThrow(InternalServerException())
         // when
         service.process(request)
         // then
@@ -85,7 +85,7 @@ class GenaiProcessingServiceImplTest {
     @Test
     fun failure_result_publish_failure_propagates_for_redelivery_ko() {
         // given
-        `when`(engine.summarize(request.extractedText)).thenThrow(GenaiEngineException("api error"))
+        `when`(engine.summarize(request.extractedText)).thenThrow(InternalServerException())
         val failure = IllegalStateException("broker unavailable")
         doNothing().`when`(publisher).publish(result(GenaiResultStatus.STARTED))
         doThrow(failure).`when`(publisher).publish(result(GenaiResultStatus.FAILED))

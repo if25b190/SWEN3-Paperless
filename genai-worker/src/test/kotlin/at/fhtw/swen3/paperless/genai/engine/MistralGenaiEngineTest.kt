@@ -1,6 +1,7 @@
 package at.fhtw.swen3.paperless.genai.engine
 
 import at.fhtw.swen3.paperless.genai.config.GenaiWorkerProperties
+import at.fhtw.swen3.paperless.genai.exception.InternalServerException
 import com.sun.net.httpserver.HttpServer
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -93,18 +94,17 @@ class MistralGenaiEngineTest {
     }
 
     @Test
-    fun missing_api_key_throws_genai_engine_exception_ko() {
+    fun missing_api_key_throws_internal_server_exception_ko() {
         // given
         val engine = MistralGenaiEngine(GenaiWorkerProperties(apiKey = " ", baseUrl = baseUrl))
 
         // when / then
         assertThatThrownBy { engine.summarize("Invoice text") }
-            .isInstanceOf(GenaiEngineException::class.java)
-            .hasMessageContaining("API key")
+            .isInstanceOf(InternalServerException::class.java)
     }
 
     @Test
-    fun upstream_http_error_throws_genai_engine_exception_ko() {
+    fun upstream_http_error_throws_internal_server_exception_ko() {
         // given
         server.createContext("/v1/chat/completions") { exchange ->
             val body = """{"message":"unauthorized"}""".toByteArray(StandardCharsets.UTF_8)
@@ -116,7 +116,8 @@ class MistralGenaiEngineTest {
 
         // when / then
         assertThatThrownBy { engine.summarize("Invoice text") }
-            .isInstanceOf(GenaiEngineException::class.java)
+            .isInstanceOf(InternalServerException::class.java)
+            .hasCauseInstanceOf(Exception::class.java)
     }
 
     @Test
