@@ -7,7 +7,8 @@ on:
       - master
       - develop
     paths:
-      - 'paperless-worker/**'
+      - 'ocr-worker/**'
+      - 'genai-worker/**'
       - '.github/workflows/worker-ci.yml'
   pull_request:
     branches:
@@ -15,7 +16,8 @@ on:
       - master
       - develop
     paths:
-      - 'paperless-worker/**'
+      - 'ocr-worker/**'
+      - 'genai-worker/**'
       - '.github/workflows/worker-ci.yml'
   workflow_dispatch:
 
@@ -25,8 +27,12 @@ concurrency:
 
 jobs:
   worker-build-test:
-    name: Worker Build & Test (Gradle / Java 25)
+    name: ${{ matrix.worker }} Build & Test (Gradle / Java 25)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: [ocr-worker, genai-worker]
 
     services:
       rabbitmq:
@@ -44,7 +50,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: paperless-worker
+        working-directory: ${{ matrix.worker }}
 
     steps:
       - name: Checkout repository
@@ -81,6 +87,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: worker-gradle-test-reports
-          path: paperless-worker/build/reports/tests/test/
+          name: ${{ matrix.worker }}-gradle-test-reports
+          path: ${{ matrix.worker }}/build/reports/tests/test/
           retention-days: 7

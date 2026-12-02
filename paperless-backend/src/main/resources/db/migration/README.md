@@ -25,3 +25,6 @@ V5 retains OCR jobs until completion and adds attempt tokens, retry counts and
 lease deadlines. It also backfills recovery jobs for pending/in-progress documents
 whose jobs were removed by the previous dispatcher. Stop old workers before
 upgrading both applications; the broker contract now requires an attemptId.
+
+V6 adds the `genai_jobs` outbox table for asynchronous GenAI summarization and
+backfills recovery jobs for documents currently in `GENAI_IN_PROGRESS`.

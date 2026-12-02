@@ -3,6 +3,8 @@ package at.fhtw.swen3.paperless.ocr.service
 import at.fhtw.swen3.paperless.document.model.Document
 import at.fhtw.swen3.paperless.document.model.ProcessingStatus
 import at.fhtw.swen3.paperless.document.persistence.DocumentPersistence
+import at.fhtw.swen3.paperless.genai.model.GenaiJob
+import at.fhtw.swen3.paperless.genai.persistence.GenaiJobPersistence
 import at.fhtw.swen3.paperless.ocr.config.OcrProcessingProperties
 import at.fhtw.swen3.paperless.ocr.model.DocumentDeletion
 import at.fhtw.swen3.paperless.ocr.model.OcrJob
@@ -32,6 +34,7 @@ class OcrResultServiceImplTest {
     @Mock lateinit var documents: DocumentPersistence
     @Mock lateinit var jobs: OcrJobPersistence
     @Mock lateinit var index: DocumentIndexPersistence
+    @Mock lateinit var genaiJobs: GenaiJobPersistence
     private val documentId = UUID.randomUUID()
     private val jobId = UUID.randomUUID()
     private val attemptId = UUID.randomUUID()
@@ -42,7 +45,7 @@ class OcrResultServiceImplTest {
     )
 
     private fun service(properties: OcrProcessingProperties = OcrProcessingProperties()) =
-        OcrResultServiceImpl(documents, jobs, index, properties)
+        OcrResultServiceImpl(documents, jobs, index, properties, genaiJobs)
 
     @Test
     fun started_updates_only_processing_state_ok() {
@@ -52,34 +55,36 @@ class OcrResultServiceImplTest {
         service().apply(result(OcrResultStatus.STARTED))
         // then
         verify(documents).update(documentId, document.copy(status = ProcessingStatus.OCR_IN_PROGRESS))
-        verifyNoInteractions(index)
+        verifyNoInteractions(index, genaiJobs)
         verify(jobs, never()).delete(jobId)
     }
 
     @Test
-    fun success_preserves_current_metadata_and_finishes_job_ok() {
+    fun success_preserves_current_metadata_and_enqueues_genai_job_ok() {
         // given
         activeJob()
         // when
         service().apply(result(OcrResultStatus.SUCCEEDED, "text"))
         // then
-        val order = inOrder(documents, jobs, index)
+        val order = inOrder(documents, jobs, index, genaiJobs)
         order.verify(documents).findLockedById(documentId)
         order.verify(jobs).findLockedById(jobId)
         order.verify(index).index(documentId, "text")
-        order.verify(documents).update(documentId, document.copy(status = ProcessingStatus.COMPLETED, ocrContent = "text"))
+        order.verify(documents).update(documentId, document.copy(status = ProcessingStatus.GENAI_IN_PROGRESS, ocrContent = "text"))
+        order.verify(genaiJobs).enqueue(GenaiJob(id = null, documentId = documentId, ocrContent = "text"))
         order.verify(jobs).delete(jobId)
     }
 
     @Test
-    fun success_can_advance_to_genai_ok() {
+    fun success_can_complete_directly_without_genai_ok() {
         // given
         activeJob()
         // when
-        service(OcrProcessingProperties(finalStatus = ProcessingStatus.GENAI_IN_PROGRESS))
+        service(OcrProcessingProperties(finalStatus = ProcessingStatus.COMPLETED))
             .apply(result(OcrResultStatus.SUCCEEDED, ""))
         // then
-        verify(documents).update(documentId, document.copy(status = ProcessingStatus.GENAI_IN_PROGRESS, ocrContent = ""))
+        verify(documents).update(documentId, document.copy(status = ProcessingStatus.COMPLETED, ocrContent = ""))
+        verifyNoInteractions(genaiJobs)
     }
 
     @Test

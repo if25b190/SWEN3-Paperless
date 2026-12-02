@@ -65,10 +65,24 @@ paperless:
     lease-duration: ${OCR_LEASE_DURATION:10m}
     retry-delay: ${OCR_RETRY_DELAY:5s}
     max-attempts: ${OCR_MAX_ATTEMPTS:4}
-    final-status: ${OCR_FINAL_STATUS:COMPLETED}
+    final-status: ${OCR_FINAL_STATUS:GENAI_IN_PROGRESS}
     index-name: ${OCR_INDEX_NAME:paperless-documents}
     dispatch-enabled: ${OCR_DISPATCH_ENABLED:true}
     dispatch-delay: ${OCR_DISPATCH_DELAY:1000}
+  genai:
+    exchange: paperless.genai
+    queue: paperless.genai.requests
+    routing-key: document.ocr.completed
+    result-queue: paperless.genai.results
+    result-routing-key: document.genai.result
+    dead-letter-exchange: paperless.genai.dead-letter
+    dead-letter-queue: paperless.genai.failed
+    confirm-timeout: 5s
+    lease-duration: ${GENAI_LEASE_DURATION:5m}
+    retry-delay: ${GENAI_RETRY_DELAY:5s}
+    max-attempts: ${GENAI_MAX_ATTEMPTS:4}
+    dispatch-enabled: ${GENAI_DISPATCH_ENABLED:true}
+    dispatch-delay: ${GENAI_DISPATCH_DELAY:1000}
 
 server:
   tomcat:

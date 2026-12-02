@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: genai-worker-test
+  main:
+    web-application-type: none
+  ai:
+    model:
+      chat: none
+      embedding: none
+      moderation: none
+      ocr: none
+  rabbitmq:
+    dynamic: false
+    listener:
+      simple:
+        auto-startup: false
+
+paperless:
+  worker:
+    enabled: false

@@ -24,7 +24,7 @@ def verify_ingest(url):
     suffix = " 7 --- [paperless] [nio-8080-exec-1] a.f.s.paperless.Test : test event"
     messages = [
         prefix + "[trace_id=" + TRACE_ID + " requestId=request-123]" + suffix,
-        prefix + "[trace_id=" + TRACE_ID + "]" + suffix.replace("[paperless]", "[paperless-worker]"),
+        prefix + "[trace_id=" + TRACE_ID + "]" + suffix.replace("[paperless]", "[ocr-worker]"),
         prefix + "[trace_id=none requestId=none]" + suffix,
         "unstructured container output",
     ]
@@ -36,7 +36,7 @@ def verify_ingest(url):
     assert sources[0]["http"]["request"]["id"] == "request-123"
     assert sources[0]["service"]["name"] == "paperless"
     assert sources[1]["trace"]["id"] == TRACE_ID
-    assert sources[1]["service"]["name"] == "paperless-worker"
+    assert sources[1]["service"]["name"] == "ocr-worker"
     assert "trace" not in sources[2], "Startup's none sentinel must not be a trace ID"
     assert sources[3]["message"] == messages[3]
     print("PASS: backend/worker console parsing and absent startup trace IDs")

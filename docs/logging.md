@@ -82,10 +82,12 @@ tokens, document titles, filenames, and content are not logged by the applicatio
 
 ## Worker logs in Elasticsearch and Kibana
 
-Compose sets `WORKER_LOG_FILE=/var/log/paperless-worker/worker.json`. The worker writes
-one ECS JSON event per line to the `worker-logs` volume, which Logstash mounts read-only.
-The worker image creates the log directory with ownership for its non-root application user.
-For native runs, set `WORKER_LOG_FILE` to a writable path to enable file logging.
+Compose sets `OCR_WORKER_LOG_FILE=/var/log/ocr-worker/ocr-worker.json` and
+`GENAI_WORKER_LOG_FILE=/var/log/genai-worker/genai-worker.json`. Each worker writes
+one ECS JSON event per line to its shared log volume (`ocr-worker-logs` / `genai-worker-logs`),
+which Logstash mounts read-only.
+Each worker image creates its log directory with ownership for its non-root application user.
+For native runs, set `OCR_WORKER_LOG_FILE` or `GENAI_WORKER_LOG_FILE` to a writable path to enable file logging.
 
 Log files rotate at 10 MB with seven days of history and a 100 MB archive limit.
 Archives remain uncompressed so Logstash can catch up after downtime or rotation.
@@ -116,7 +118,7 @@ reverse lookup works the same way: filter the log data views by a trace document
 
 For native applications, attach the same Java agent as the Docker images and set
 `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`, `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8200`,
-`OTEL_SERVICE_NAME=paperless` (or `paperless-worker`), and disable metrics/log export.
+`OTEL_SERVICE_NAME=paperless` (or `ocr-worker` / `genai-worker`), and disable metrics/log export.
 Compose pins the exporter to the APM server's internal address; a native localhost
 endpoint in `.env.local` must not redirect a container to itself.
 

@@ -36,10 +36,13 @@ services:
       ELASTIC_USER: ${ELASTIC_USER:-elastic}
       ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:-}
       OCR_INDEX_NAME: ${OCR_INDEX_NAME:-paperless-documents}
-      OCR_FINAL_STATUS: ${OCR_FINAL_STATUS:-COMPLETED}
+      OCR_FINAL_STATUS: ${OCR_FINAL_STATUS:-GENAI_IN_PROGRESS}
       OCR_LEASE_DURATION: ${OCR_LEASE_DURATION:-10m}
       OCR_RETRY_DELAY: ${OCR_RETRY_DELAY:-5s}
       OCR_MAX_ATTEMPTS: ${OCR_MAX_ATTEMPTS:-4}
+      GENAI_LEASE_DURATION: ${GENAI_LEASE_DURATION:-5m}
+      GENAI_RETRY_DELAY: ${GENAI_RETRY_DELAY:-5s}
+      GENAI_MAX_ATTEMPTS: ${GENAI_MAX_ATTEMPTS:-4}
       # OpenTelemetry Java agent (baked into the image, see Dockerfile).
       JAVA_OPTS: -javaagent:/opt/otel/opentelemetry-javaagent.jar
       OTEL_SERVICE_NAME: paperless
@@ -53,9 +56,9 @@ services:
       # OTLP HTTP endpoint of the APM server intake.
       OTEL_EXPORTER_OTLP_ENDPOINT: http://apm-server:8200
 
-  worker:
+  ocr-worker:
     build:
-      context: ./paperless-worker
+      context: ./ocr-worker
       dockerfile: Dockerfile
     restart: unless-stopped
     depends_on:
@@ -76,14 +79,14 @@ services:
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: ${RABBITMQ_USER:-paperless}
       RABBITMQ_PASS: ${RABBITMQ_PASS:-paperless_secure_password}
-      WORKER_ENABLED: ${WORKER_ENABLED:-true}
+      OCR_WORKER_ENABLED: ${OCR_WORKER_ENABLED:-true}
       OCR_TESSERACT_LANGUAGES: ${OCR_TESSERACT_LANGUAGES:-eng}
       OCR_DPI: ${OCR_DPI:-300}
       OCR_PROCESS_TIMEOUT: ${OCR_PROCESS_TIMEOUT:-120s}
-      WORKER_LOG_FILE: /var/log/paperless-worker/worker.json
+      OCR_WORKER_LOG_FILE: /var/log/ocr-worker/ocr-worker.json
       # OpenTelemetry Java agent (baked into the image, see Dockerfile).
       JAVA_OPTS: -javaagent:/opt/otel/opentelemetry-javaagent.jar
-      OTEL_SERVICE_NAME: paperless-worker
+      OTEL_SERVICE_NAME: ocr-worker
       # The agent appends /v1/traces to the endpoint for the http/protobuf
       # protocol, which is what the APM server's standalone intake accepts.
       OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
@@ -94,8 +97,40 @@ services:
       # OTLP HTTP endpoint of the APM server intake.
       OTEL_EXPORTER_OTLP_ENDPOINT: http://apm-server:8200
     volumes:
-      - worker-logs:/var/log/paperless-worker
+      - ocr-worker-logs:/var/log/ocr-worker
       - document-files:/tmp/paperless-documents
+
+  genai-worker:
+    build:
+      context: ./genai-worker
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    env_file:
+      - .env.local
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-paperless}
+      RABBITMQ_PASS: ${RABBITMQ_PASS:-paperless_secure_password}
+      GENAI_WORKER_ENABLED: ${GENAI_WORKER_ENABLED:-true}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+      MISTRAL_BASE_URL: ${MISTRAL_BASE_URL:-https://api.mistral.ai}
+      MISTRAL_MODEL: ${MISTRAL_MODEL:-mistral-small-latest}
+      MISTRAL_TEMPERATURE: ${MISTRAL_TEMPERATURE:-0.3}
+      GENAI_MAX_INPUT_CHARACTERS: ${GENAI_MAX_INPUT_CHARACTERS:-30000}
+      GENAI_WORKER_LOG_FILE: /var/log/genai-worker/genai-worker.json
+      # OpenTelemetry Java agent (baked into the image, see Dockerfile).
+      JAVA_OPTS: -javaagent:/opt/otel/opentelemetry-javaagent.jar
+      OTEL_SERVICE_NAME: genai-worker
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://apm-server:8200
+    volumes:
+      - genai-worker-logs:/var/log/genai-worker
 
   ui:
     build:
@@ -123,6 +158,9 @@ services:
       discovery.type: single-node
       xpack.security.enabled: "false"
       xpack.ml.enabled: "false"
+      cluster.routing.allocation.disk.watermark.low: 5gb
+      cluster.routing.allocation.disk.watermark.high: 2gb
+      cluster.routing.allocation.disk.watermark.flood_stage: 1gb
       ES_JAVA_OPTS: "-Xms512m -Xmx512m"
     volumes:
       - elasticsearch-data:/usr/share/elasticsearch/data
@@ -142,12 +180,15 @@ services:
     depends_on:
       elasticsearch:
         condition: service_healthy
-      worker:
+      ocr-worker:
+        condition: service_started
+      genai-worker:
         condition: service_started
     volumes:
       - ./infra/logstash/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
       - ./infra/logstash/pipeline:/usr/share/logstash/pipeline:ro
-      - worker-logs:/var/log/paperless-worker:ro
+      - ocr-worker-logs:/var/log/ocr-worker:ro
+      - genai-worker-logs:/var/log/genai-worker:ro
       - logstash-data:/usr/share/logstash/data
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:9600/_node/pipelines/main"]
@@ -358,7 +399,8 @@ volumes:
   elasticsearch-data:
   logstash-data:
   kibana-data:
-  worker-logs:
+  ocr-worker-logs:
+  genai-worker-logs:
   postgres-data:
   rabbitmq-lib:
     driver: local

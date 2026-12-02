@@ -35,7 +35,12 @@ import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
-@SpringBootTest(properties = ["spring.datasource.url=jdbc:h2:mem:ocr-processing;DB_CLOSE_DELAY=-1;MODE=PostgreSQL"])
+@SpringBootTest(
+    properties = [
+        "spring.datasource.url=jdbc:h2:mem:ocr-processing;DB_CLOSE_DELAY=-1;MODE=PostgreSQL",
+        "paperless.ocr.final-status=COMPLETED",
+    ]
+)
 class OcrProcessingIntegrationTest {
     @Autowired lateinit var documents: DocumentService
     @Autowired lateinit var documentRepository: DocumentRepository

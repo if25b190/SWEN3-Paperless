@@ -49,7 +49,11 @@ class OcrRabbitConfiguration {
 
     @Bean
     fun ocrMessageConverter(jsonMapper: JsonMapper): JacksonJsonMessageConverter =
-        JacksonJsonMessageConverter(jsonMapper, "at.fhtw.swen3.paperless.ocr.model").apply {
+        JacksonJsonMessageConverter(
+            jsonMapper,
+            "at.fhtw.swen3.paperless.ocr.model",
+            "at.fhtw.swen3.paperless.genai.model",
+        ).apply {
             typePrecedence = JacksonJavaTypeMapper.TypePrecedence.INFERRED
         }
 }
