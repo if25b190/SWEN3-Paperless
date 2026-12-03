@@ -1,6 +1,7 @@
 package at.fhtw.swen3.paperless.ocr.engine
 
 import at.fhtw.swen3.paperless.ocr.config.OcrWorkerProperties
+import at.fhtw.swen3.paperless.ocr.exception.OcrEngineException
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import java.nio.file.Files
@@ -12,7 +13,7 @@ import java.util.concurrent.TimeUnit
 class TesseractOcrEngine(private val properties: OcrWorkerProperties) : OcrEngine {
     override fun extractText(source: Path): String {
         if (!Files.isRegularFile(source)) {
-            throw OcrEngineException("Source file not found: $source")
+            throw OcrEngineException()
         }
         val workDir = Files.createTempDirectory(TEMP_DIR_PREFIX)
         try {
@@ -54,7 +55,7 @@ class TesseractOcrEngine(private val properties: OcrWorkerProperties) : OcrEngin
             stream.filter { isPageImage(it) }.toList()
         }.sortedBy { pageOrder(it) }
         if (pages.isEmpty()) {
-            throw OcrEngineException("Ghostscript produced no pages for $source")
+            throw OcrEngineException()
         }
         return pages
     }
@@ -68,34 +69,24 @@ class TesseractOcrEngine(private val properties: OcrWorkerProperties) : OcrEngin
             args = listOf(page.toString(), workDir.resolve(baseName).toString(), "-l", properties.tesseractLanguages),
         )
         if (!Files.isRegularFile(textFile)) {
-            throw OcrEngineException("Tesseract produced no output for $page")
+            throw OcrEngineException()
         }
         return Files.readString(textFile).trim()
     }
 
     private fun runProcess(workDir: Path, name: String, args: List<String>) {
-        val stderr = workDir.resolve("$name.stderr.log")
         val process = ProcessBuilder(listOf(name) + args)
             .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-            .redirectError(ProcessBuilder.Redirect.to(stderr.toFile()))
+            .redirectError(ProcessBuilder.Redirect.DISCARD)
             .start()
         if (!process.waitFor(properties.processTimeout.toMillis(), TimeUnit.MILLISECONDS)) {
             process.destroyForcibly()
-            throw OcrEngineException(
-                "$name timed out after ${properties.processTimeout.toSeconds()}s for args: ${args.joinToString(" ")}",
-            )
+            throw OcrEngineException()
         }
         val exit = process.exitValue()
         if (exit != 0) {
-            val detail = readDetail(stderr)
-            throw OcrEngineException("$name exited with code $exit: $detail")
+            throw OcrEngineException()
         }
-    }
-
-    private fun readDetail(stderr: Path): String = if (Files.isRegularFile(stderr)) {
-        Files.readString(stderr).take(MAX_DETAIL_LENGTH).trim()
-    } else {
-        "no output captured"
     }
 
     private fun isPageImage(file: Path): Boolean {
@@ -108,7 +99,6 @@ class TesseractOcrEngine(private val properties: OcrWorkerProperties) : OcrEngin
     private companion object {
         const val TEMP_DIR_PREFIX = "paperless-ocr-"
         const val PAGE_TEMPLATE = "page-%d.png"
-        const val MAX_DETAIL_LENGTH = 2000
         val logger = LoggerFactory.getLogger(TesseractOcrEngine::class.java)
     }
 }

@@ -1,7 +1,7 @@
 package at.fhtw.swen3.paperless.ocr.persistence
 
 import at.fhtw.swen3.paperless.ocr.config.ObjectStorageProperties
-import at.fhtw.swen3.paperless.ocr.persistence.exception.DocumentFilePersistenceException
+import at.fhtw.swen3.paperless.ocr.exception.DocumentFilePersistenceException
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.stereotype.Repository
 import software.amazon.awssdk.core.exception.SdkException

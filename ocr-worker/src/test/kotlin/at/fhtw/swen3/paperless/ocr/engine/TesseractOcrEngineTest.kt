@@ -1,6 +1,7 @@
 package at.fhtw.swen3.paperless.ocr.engine
 
 import at.fhtw.swen3.paperless.ocr.config.OcrWorkerProperties
+import at.fhtw.swen3.paperless.ocr.exception.OcrEngineException
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test

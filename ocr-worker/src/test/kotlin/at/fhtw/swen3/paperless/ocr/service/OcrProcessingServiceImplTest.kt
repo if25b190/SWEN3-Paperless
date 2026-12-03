@@ -1,7 +1,7 @@
 package at.fhtw.swen3.paperless.ocr.service
 
 import at.fhtw.swen3.paperless.ocr.engine.OcrEngine
-import at.fhtw.swen3.paperless.ocr.engine.OcrEngineException
+import at.fhtw.swen3.paperless.ocr.exception.OcrEngineException
 import at.fhtw.swen3.paperless.ocr.messaging.OcrResultPublisher
 import at.fhtw.swen3.paperless.ocr.model.OcrRequest
 import at.fhtw.swen3.paperless.ocr.model.OcrResult
@@ -61,7 +61,7 @@ class OcrProcessingServiceImplTest {
     fun ocr_failure_is_reported_for_backend_retry_ok() {
         // given
         provideSource()
-        `when`(engine.extractText(source)).thenThrow(OcrEngineException("private tool output"))
+        `when`(engine.extractText(source)).thenThrow(OcrEngineException())
         // when
         service.process(request)
         // then
@@ -96,7 +96,7 @@ class OcrProcessingServiceImplTest {
     fun failure_result_publish_failure_propagates_for_redelivery_ko() {
         // given
         provideSource()
-        `when`(engine.extractText(source)).thenThrow(OcrEngineException("tool failure"))
+        `when`(engine.extractText(source)).thenThrow(OcrEngineException())
         val failure = IllegalStateException("broker unavailable")
         doNothing().`when`(publisher).publish(result(OcrResultStatus.STARTED))
         doThrow(failure).`when`(publisher).publish(result(OcrResultStatus.FAILED))

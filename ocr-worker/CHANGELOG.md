@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Startup validation on `@ConfigurationProperties` and architecture tests enforcing controller/service boundaries.
 
 ### Changed
+- Exception hierarchy migrated to the shared `AppException` pattern (`sealed class AppException` + `AppErrorMessage`) like the backend and genai worker: `OcrEngineException`, `OcrSourceMissingException` (replacing `FileNotFoundException`), `DocumentFilePersistenceException`, and `OcrPublishException` (renamed from `OcrResultPublishException`) are now `AppException` subtypes in `ocr/exception/`.
 - Workers publish OCR results with job/attempt IDs through RabbitMQ (`OcrRequest` requires `attemptId`); the backend owns document updates, Elasticsearch indexing, and deletion cleanup.
 - OCR source lookup and temporary-file cleanup moved behind `DocumentFilePersistence` (`LocalFirstDocumentFilePersistence`, `S3DocumentFilePersistence`).
 - Tracing exports to Elastic APM Server instead of `otel-collector`, Grafana, and Tempo.

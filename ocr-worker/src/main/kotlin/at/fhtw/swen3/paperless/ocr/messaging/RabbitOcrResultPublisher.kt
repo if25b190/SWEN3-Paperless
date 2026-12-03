@@ -1,6 +1,7 @@
 package at.fhtw.swen3.paperless.ocr.messaging
 
 import at.fhtw.swen3.paperless.ocr.config.OcrMessagingProperties
+import at.fhtw.swen3.paperless.ocr.exception.OcrPublishException
 import at.fhtw.swen3.paperless.ocr.model.OcrResult
 import org.springframework.amqp.AmqpException
 import org.springframework.amqp.core.MessageDeliveryMode
@@ -29,17 +30,17 @@ class RabbitOcrResultPublisher(private val template: RabbitTemplate, private val
             }, correlation)
             val confirm = correlation.future.get(properties.confirmTimeout.toMillis(), TimeUnit.MILLISECONDS)
             if (!confirm.ack() || correlation.returned != null) {
-                throw OcrResultPublishException()
+                throw OcrPublishException()
             }
         } catch (exception: InterruptedException) {
             Thread.currentThread().interrupt()
-            throw OcrResultPublishException(exception)
+            throw OcrPublishException(exception)
         } catch (exception: AmqpException) {
-            throw OcrResultPublishException(exception)
+            throw OcrPublishException(exception)
         } catch (exception: TimeoutException) {
-            throw OcrResultPublishException(exception)
+            throw OcrPublishException(exception)
         } catch (exception: ExecutionException) {
-            throw OcrResultPublishException(exception)
+            throw OcrPublishException(exception)
         }
     }
 }

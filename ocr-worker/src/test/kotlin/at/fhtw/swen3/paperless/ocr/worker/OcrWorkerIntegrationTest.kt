@@ -2,7 +2,7 @@ package at.fhtw.swen3.paperless.ocr.worker
 
 import at.fhtw.swen3.paperless.ocr.config.OcrMessagingProperties
 import at.fhtw.swen3.paperless.ocr.engine.OcrEngine
-import at.fhtw.swen3.paperless.ocr.engine.OcrEngineException
+import at.fhtw.swen3.paperless.ocr.exception.OcrEngineException
 import at.fhtw.swen3.paperless.ocr.model.OcrRequest
 import at.fhtw.swen3.paperless.ocr.model.OcrResult
 import at.fhtw.swen3.paperless.ocr.model.OcrResultStatus
@@ -85,7 +85,7 @@ class OcrWorkerIntegrationTest {
         // given
         val request = request()
         provideSource(request)
-        `when`(engine.extractText(any())).thenThrow(OcrEngineException("tool unavailable"))
+        `when`(engine.extractText(any())).thenThrow(OcrEngineException())
         // when
         template.send(properties.exchange, properties.routingKey, jsonMessage(request))
         // then

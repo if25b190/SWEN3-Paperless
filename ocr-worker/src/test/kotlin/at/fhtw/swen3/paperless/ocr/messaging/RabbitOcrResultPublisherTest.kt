@@ -1,6 +1,7 @@
 package at.fhtw.swen3.paperless.ocr.messaging
 
 import at.fhtw.swen3.paperless.ocr.config.OcrMessagingProperties
+import at.fhtw.swen3.paperless.ocr.exception.OcrPublishException
 import at.fhtw.swen3.paperless.ocr.model.OcrResult
 import at.fhtw.swen3.paperless.ocr.model.OcrResultStatus
 import at.fhtw.swen3.paperless.testsupport.any
@@ -57,7 +58,7 @@ class RabbitOcrResultPublisherTest {
         stubSend { correlation -> correlation.future.complete(CorrelationData.Confirm(false, "rejected")) }
 
         // then
-        assertThatThrownBy { publisher().publish(request) }.isInstanceOf(OcrResultPublishException::class.java)
+        assertThatThrownBy { publisher().publish(request) }.isInstanceOf(OcrPublishException::class.java)
     }
 
     @Test
@@ -77,13 +78,13 @@ class RabbitOcrResultPublisherTest {
         }
 
         // then
-        assertThatThrownBy { publisher().publish(request) }.isInstanceOf(OcrResultPublishException::class.java)
+        assertThatThrownBy { publisher().publish(request) }.isInstanceOf(OcrPublishException::class.java)
     }
 
     @Test
     fun confirmation_timeout_preserves_cause_ko() {
         // then
-        assertThatThrownBy { publisher().publish(request) }.isInstanceOf(OcrResultPublishException::class.java)
+        assertThatThrownBy { publisher().publish(request) }.isInstanceOf(OcrPublishException::class.java)
             .hasCauseInstanceOf(TimeoutException::class.java)
     }
 
@@ -102,7 +103,7 @@ class RabbitOcrResultPublisherTest {
         // then
         assertThatThrownBy {
             publisher().publish(request)
-        }.isInstanceOf(OcrResultPublishException::class.java).hasCause(failure)
+        }.isInstanceOf(OcrPublishException::class.java).hasCause(failure)
     }
 
     @Test
@@ -111,7 +112,7 @@ class RabbitOcrResultPublisherTest {
         Thread.currentThread().interrupt()
 
         // then
-        assertThatThrownBy { publisher().publish(request) }.isInstanceOf(OcrResultPublishException::class.java)
+        assertThatThrownBy { publisher().publish(request) }.isInstanceOf(OcrPublishException::class.java)
             .hasCauseInstanceOf(InterruptedException::class.java)
         assertThat(Thread.currentThread().isInterrupted).isTrue()
     }

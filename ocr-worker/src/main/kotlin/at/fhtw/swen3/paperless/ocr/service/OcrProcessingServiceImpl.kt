@@ -1,6 +1,7 @@
 package at.fhtw.swen3.paperless.ocr.service
 
 import at.fhtw.swen3.paperless.ocr.engine.OcrEngine
+import at.fhtw.swen3.paperless.ocr.exception.OcrSourceMissingException
 import at.fhtw.swen3.paperless.ocr.messaging.OcrResultPublisher
 import at.fhtw.swen3.paperless.ocr.model.OcrRequest
 import at.fhtw.swen3.paperless.ocr.model.OcrResult
@@ -8,7 +9,6 @@ import at.fhtw.swen3.paperless.ocr.model.OcrResultStatus
 import at.fhtw.swen3.paperless.ocr.persistence.DocumentFilePersistence
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
-import java.io.FileNotFoundException
 
 @Service
 class OcrProcessingServiceImpl(
@@ -20,7 +20,7 @@ class OcrProcessingServiceImpl(
         publisher.publish(result(request, OcrResultStatus.STARTED))
         val text = try {
             files.withLocalFile(request.storageKey, engine::extractText)
-                ?: throw FileNotFoundException("OCR source file is missing")
+                ?: throw OcrSourceMissingException()
         } catch (exception: Exception) {
             publisher.publish(result(request, OcrResultStatus.FAILED))
             logger.warn(
