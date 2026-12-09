@@ -3,6 +3,11 @@
 All notable changes to the Paperless GenAI worker are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.2-SNAPSHOT]
+
+### Changed
+- Engine switched to the OpenAI API format (`OpenAiGenaiEngine`, `OPENAI_*` env vars) against Mistral's OpenAI-compatible endpoint.
+
 ## [0.0.1-SNAPSHOT]
 
 ### Added

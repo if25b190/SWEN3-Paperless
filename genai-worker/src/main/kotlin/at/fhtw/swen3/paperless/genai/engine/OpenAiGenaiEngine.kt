@@ -4,17 +4,20 @@ import at.fhtw.swen3.paperless.genai.config.GenaiWorkerProperties
 import at.fhtw.swen3.paperless.genai.exception.AppException
 import at.fhtw.swen3.paperless.genai.exception.GenaiJobInvalidException
 import at.fhtw.swen3.paperless.genai.exception.InternalServerException
+import com.openai.client.OpenAIClientAsyncImpl
+import com.openai.client.OpenAIClientImpl
+import com.openai.core.ClientOptions
 import org.slf4j.LoggerFactory
 import org.springframework.ai.chat.messages.SystemMessage
 import org.springframework.ai.chat.messages.UserMessage
 import org.springframework.ai.chat.prompt.Prompt
-import org.springframework.ai.mistralai.MistralAiChatModel
-import org.springframework.ai.mistralai.MistralAiChatOptions
-import org.springframework.ai.mistralai.api.MistralAiApi
+import org.springframework.ai.openai.OpenAiChatModel
+import org.springframework.ai.openai.OpenAiChatOptions
+import org.springframework.ai.openai.http.okhttp.SpringAiOpenAiHttpClient
 import org.springframework.stereotype.Component
 
 @Component
-class MistralGenaiEngine(private val properties: GenaiWorkerProperties) : GenaiEngine {
+class OpenAiGenaiEngine(private val properties: GenaiWorkerProperties) : GenaiEngine {
     override fun summarize(text: String): String {
         if (text.isBlank()) {
             return ""
@@ -24,16 +27,18 @@ class MistralGenaiEngine(private val properties: GenaiWorkerProperties) : GenaiE
         }
         val boundedText = text.take(properties.maxInputCharacters)
         val summary = try {
-            val api = MistralAiApi.builder()
+            val clientOptions = ClientOptions.builder()
                 .baseUrl(properties.baseUrl)
                 .apiKey(properties.apiKey)
+                .httpClient(SpringAiOpenAiHttpClient.builder().build())
                 .build()
-            val options = MistralAiChatOptions.builder().apply {
+            val options = OpenAiChatOptions.builder().apply {
                 model(properties.model)
                 temperature(properties.temperature)
             }.build()
-            val chatModel = MistralAiChatModel.builder()
-                .mistralAiApi(api)
+            val chatModel = OpenAiChatModel.builder()
+                .openAiClient(OpenAIClientImpl(clientOptions))
+                .openAiClientAsync(OpenAIClientAsyncImpl(clientOptions))
                 .options(options)
                 .build()
             val response = chatModel.call(
@@ -59,6 +64,6 @@ class MistralGenaiEngine(private val properties: GenaiWorkerProperties) : GenaiE
     }
 
     private companion object {
-        val logger = LoggerFactory.getLogger(MistralGenaiEngine::class.java)
+        val logger = LoggerFactory.getLogger(OpenAiGenaiEngine::class.java)
     }
 }

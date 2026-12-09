@@ -7,8 +7,11 @@ spring:
     model:
       chat: none
       embedding: none
+      image: none
+      audio:
+        speech: none
+        transcription: none
       moderation: none
-      ocr: none
   rabbitmq:
     dynamic: false
     listener:

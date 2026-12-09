@@ -13,7 +13,7 @@ data class GenaiWorkerProperties(
     val enabled: Boolean = true,
     val apiKey: String = "",
     @field:NotBlank
-    val baseUrl: String = "https://api.mistral.ai",
+    val baseUrl: String = "https://api.mistral.ai/v1",
     @field:NotBlank
     val model: String = "mistral-small-latest",
     @field:DecimalMin("0.0")

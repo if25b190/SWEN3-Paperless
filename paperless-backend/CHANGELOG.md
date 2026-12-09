@@ -3,6 +3,11 @@
 All notable changes to the Paperless backend are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.5-SNAPSHOT]
+
+### Added
+- GenAI dispatch/result feature package with RabbitMQ messaging and job attempt tracking.
+
 ## [0.0.4-SNAPSHOT]
 
 ### Added

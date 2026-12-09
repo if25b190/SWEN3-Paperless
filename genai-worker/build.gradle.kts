@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "at.fhtw.swen3"
-version = "0.0.1-SNAPSHOT"
+version = "0.0.2-SNAPSHOT"
 
 java {
     toolchain {
@@ -31,7 +31,7 @@ dependencies {
     implementation("org.mapstruct:mapstruct:1.6.3")
     implementation("io.swagger.core.v3:swagger-annotations-jakarta:2.2.55")
     implementation("tools.jackson.module:jackson-module-kotlin")
-    implementation("org.springframework.ai:spring-ai-starter-model-mistral-ai")
+    implementation("org.springframework.ai:spring-ai-starter-model-openai")
 
     kapt("org.mapstruct:mapstruct-processor:1.6.3")
 

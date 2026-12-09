@@ -7,8 +7,11 @@ spring:
     model:
       chat: none
       embedding: none
+      image: none
+      audio:
+        speech: none
+        transcription: none
       moderation: none
-      ocr: none
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
@@ -45,10 +48,10 @@ paperless:
     confirm-timeout: 5s
   worker:
     enabled: ${GENAI_WORKER_ENABLED:true}
-    api-key: ${MISTRAL_API_KEY:}
-    base-url: ${MISTRAL_BASE_URL:https://api.mistral.ai}
-    model: ${MISTRAL_MODEL:mistral-small-latest}
-    temperature: ${MISTRAL_TEMPERATURE:0.3}
+    api-key: ${OPENAI_API_KEY:}
+    base-url: ${OPENAI_BASE_URL:https://api.mistral.ai/v1}
+    model: ${OPENAI_MODEL:mistral-small-latest}
+    temperature: ${OPENAI_TEMPERATURE:0.3}
     max-input-characters: ${GENAI_MAX_INPUT_CHARACTERS:30000}
 
 logging:

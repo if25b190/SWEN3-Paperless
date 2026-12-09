@@ -116,10 +116,10 @@ services:
       RABBITMQ_USER: ${RABBITMQ_USER:-paperless}
       RABBITMQ_PASS: ${RABBITMQ_PASS:-paperless_secure_password}
       GENAI_WORKER_ENABLED: ${GENAI_WORKER_ENABLED:-true}
-      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
-      MISTRAL_BASE_URL: ${MISTRAL_BASE_URL:-https://api.mistral.ai}
-      MISTRAL_MODEL: ${MISTRAL_MODEL:-mistral-small-latest}
-      MISTRAL_TEMPERATURE: ${MISTRAL_TEMPERATURE:-0.3}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.mistral.ai/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-mistral-small-latest}
+      OPENAI_TEMPERATURE: ${OPENAI_TEMPERATURE:-0.3}
       GENAI_MAX_INPUT_CHARACTERS: ${GENAI_MAX_INPUT_CHARACTERS:-30000}
       GENAI_WORKER_LOG_FILE: /var/log/genai-worker/genai-worker.json
       # OpenTelemetry Java agent (baked into the image, see Dockerfile).
