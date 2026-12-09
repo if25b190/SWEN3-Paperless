@@ -1,0 +1,57 @@
+openapi: 3.0.3
+info:
+  title: Paperless GenAI Worker
+  description: |
+    Broker message contract of the `paperless.genai.requests` queue.
+    The backend publishes JSON `GenaiRequest` messages on the `paperless.genai`
+    exchange (routing key `document.ocr.completed`) after OCR completes;
+    the worker summarizes the extracted text and publishes `GenaiResult`
+    messages to routing key `document.genai.result`.
+    Every dispatch has an attemptId; results from obsolete attempts are ignored.
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    GenaiRequestDTO:
+      type: object
+      required:
+        - attemptId
+        - jobId
+        - documentId
+        - extractedText
+      properties:
+        attemptId:
+          type: string
+          format: uuid
+          description: Fencing token for this processing attempt.
+        jobId:
+          type: string
+          format: uuid
+          description: Unique GenAI job identifier.
+        documentId:
+          type: string
+          format: uuid
+          description: Id of the document to summarize.
+        extractedText:
+          type: string
+          description: Extracted text from the OCR worker.
+    GenaiResult:
+      type: object
+      required: [jobId, documentId, attemptId, status]
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        documentId:
+          type: string
+          format: uuid
+        attemptId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [STARTED, SUCCEEDED, FAILED]
+        summary:
+          type: string
+          nullable: true
+          description: Required for SUCCEEDED, including an empty string when no text was available.

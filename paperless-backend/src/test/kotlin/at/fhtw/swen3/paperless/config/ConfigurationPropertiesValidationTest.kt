@@ -1,6 +1,8 @@
 package at.fhtw.swen3.paperless.config
 
 import at.fhtw.swen3.paperless.document.persistence.config.ObjectStorageProperties
+import at.fhtw.swen3.paperless.genai.config.GenaiMessagingProperties
+import at.fhtw.swen3.paperless.genai.config.GenaiProcessingProperties
 import at.fhtw.swen3.paperless.ocr.config.OcrMessagingProperties
 import jakarta.validation.Validation
 import org.assertj.core.api.Assertions.assertThat
@@ -62,6 +64,22 @@ class ConfigurationPropertiesValidationTest {
 
         assertThat(violations).anySatisfy {
             assertThat(it.propertyPath.toString()).isEqualTo("bucket")
+        }
+    }
+
+    @Test
+    fun default_genai_properties_are_valid_ok() {
+        assertThat(validator.validate(GenaiMessagingProperties())).isEmpty()
+        assertThat(validator.validate(GenaiProcessingProperties())).isEmpty()
+    }
+
+    @Test
+    fun blank_genai_queue_and_non_positive_max_attempts_are_rejected_ko() {
+        assertThat(validator.validate(GenaiMessagingProperties(queue = " "))).anySatisfy {
+            assertThat(it.propertyPath.toString()).isEqualTo("queue")
+        }
+        assertThat(validator.validate(GenaiProcessingProperties(maxAttempts = 0))).anySatisfy {
+            assertThat(it.propertyPath.toString()).isEqualTo("maxAttempts")
         }
     }
 }

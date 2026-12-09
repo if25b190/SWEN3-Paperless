@@ -22,5 +22,7 @@ enum class AppErrorMessage(
     AUTHENTICATION_REQUIRED(HttpStatus.UNAUTHORIZED, "Unauthorized", "Authentication is required."),
     OCR_PUBLISH_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable", "The OCR message could not be published to the broker."),
     OCR_JOB_INVALID(HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error", "The OCR job is in an invalid state."),
+    GENAI_PUBLISH_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable", "The GenAI message could not be published to the broker."),
+    GENAI_JOB_INVALID(HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error", "The GenAI job is in an invalid state."),
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error", "An unexpected error occurred.")
 }

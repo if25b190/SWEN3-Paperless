@@ -18,7 +18,7 @@ data class OcrProcessingProperties(
     val retryDelay: Duration = Duration.ofSeconds(5),
     @field:Positive
     val maxAttempts: Int = 4,
-    val finalStatus: ProcessingStatus = ProcessingStatus.COMPLETED,
+    val finalStatus: ProcessingStatus = ProcessingStatus.GENAI_IN_PROGRESS,
     @field:NotBlank
     val indexName: String = "paperless-documents",
 ) {

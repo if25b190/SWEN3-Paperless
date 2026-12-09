@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: ocr-worker-test
+  rabbitmq:
+    dynamic: false
+    listener:
+      simple:
+        auto-startup: false
+
+paperless:
+  worker:
+    enabled: false
+    storage-dir: /tmp/ocr-worker-test

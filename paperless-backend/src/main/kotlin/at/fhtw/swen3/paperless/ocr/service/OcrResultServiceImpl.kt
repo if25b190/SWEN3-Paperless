@@ -2,6 +2,8 @@ package at.fhtw.swen3.paperless.ocr.service
 
 import at.fhtw.swen3.paperless.document.model.ProcessingStatus
 import at.fhtw.swen3.paperless.document.persistence.DocumentPersistence
+import at.fhtw.swen3.paperless.genai.model.GenaiJob
+import at.fhtw.swen3.paperless.genai.persistence.GenaiJobPersistence
 import at.fhtw.swen3.paperless.ocr.config.OcrProcessingProperties
 import at.fhtw.swen3.paperless.ocr.model.DocumentDeletion
 import at.fhtw.swen3.paperless.ocr.model.OcrResult
@@ -20,6 +22,7 @@ class OcrResultServiceImpl(
     private val jobs: OcrJobPersistence,
     private val index: DocumentIndexPersistence,
     private val properties: OcrProcessingProperties,
+    private val genaiJobs: GenaiJobPersistence,
 ) : OcrResultService {
     override fun apply(result: OcrResult) {
         // Lock in document -> job order, matching dispatch and document deletion.
@@ -40,6 +43,9 @@ class OcrResultServiceImpl(
                     result.documentId,
                     document.copy(status = properties.finalStatus, ocrContent = text),
                 )
+                if (properties.finalStatus == ProcessingStatus.GENAI_IN_PROGRESS) {
+                    genaiJobs.enqueue(GenaiJob(id = null, documentId = result.documentId, ocrContent = text))
+                }
                 jobs.delete(result.jobId)
             }
             OcrResultStatus.FAILED -> {

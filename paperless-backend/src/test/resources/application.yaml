@@ -28,6 +28,8 @@ paperless:
     type: local
   ocr:
     dispatch-enabled: false
+  genai:
+    dispatch-enabled: false
 
 springdoc:
   api-docs:

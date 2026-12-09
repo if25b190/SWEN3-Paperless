@@ -2,7 +2,7 @@
 
 ### Philip Duong & Patrick Hornek
 
-A document management and processing platform consisting of a Spring Boot (Kotlin) backend, a separate OCR worker (Ghostscript + Tesseract), and a Next.js (TypeScript) web interface, backed by PostgreSQL and RabbitMQ.
+A document management and processing platform consisting of a Spring Boot (Kotlin) backend, an OCR worker (Ghostscript + Tesseract), a GenAI summarization worker (Mistral AI), and a Next.js (TypeScript) web interface, backed by PostgreSQL and RabbitMQ.
 
 ---
 
@@ -38,7 +38,8 @@ docker compose --env-file .env.local up --build -d
 
 This starts:
 - **`backend`**: Spring Boot REST API
-- **`worker`**: OCR worker - consumes OCR jobs from RabbitMQ and extracts text with Ghostscript + Tesseract
+- **`ocr-worker`**: OCR worker - consumes OCR jobs from RabbitMQ and extracts text with Ghostscript + Tesseract
+- **`genai-worker`**: GenAI worker - consumes OCR-completed jobs from RabbitMQ and generates document summaries via Mistral AI
 - **`ui`**: Next.js frontend application
 - **`db`**: PostgreSQL 18 database
 - **`rabbitmq`**: RabbitMQ broker with the management UI
@@ -116,7 +117,7 @@ The backend retains the job until a terminal result is accepted. Each dispatch
 gets a new attempt token and an expiring lease, so a worker crash or a lost result
 can be recovered without retaining a document lock during OCR.
 
-The **`worker`** application (`paperless-worker`) only reads source files and
+The **`ocr-worker`** application (`ocr-worker`) only reads source files and
 runs **Ghostscript** and **Tesseract**. It uses S3, with the shared document volume
 as a legacy fallback, and publishes `STARTED`, `SUCCEEDED`, or `FAILED` JSON results
 to `document.ocr.result` / `paperless.ocr.results`. Results carry the job, document,
@@ -126,7 +127,14 @@ JPA mapping, database driver, or Elasticsearch client.
 The backend consumes results in short transactions. It locks the document, checks
 the active attempt, and updates only processing fields, preserving metadata edits.
 Accepted successes are indexed by document ID in Elasticsearch before the status
-advances to `COMPLETED` (or `GENAI_IN_PROGRESS` via `OCR_FINAL_STATUS`). Duplicate
+advances to `GENAI_IN_PROGRESS` (or `COMPLETED` via `OCR_FINAL_STATUS`). When
+`OCR_FINAL_STATUS` is `GENAI_IN_PROGRESS`, the backend also enqueues a `genai_jobs`
+outbox row and dispatches `GenaiRequest` (`jobId`, `documentId`, `extractedText`,
+`attemptId`) to `paperless.genai` / `paperless.genai.requests` (`document.ocr.completed`).
+The **`genai-worker`** application (`genai-worker`) summarizes `extractedText` using
+Mistral AI and publishes `GenaiResult` (`STARTED`, `SUCCEEDED`, `FAILED`) to
+`document.genai.result` / `paperless.genai.results`. Accepted GenAI successes store
+`summary` and advance the document status to `COMPLETED`. Duplicate
 terminal results and obsolete attempts are ignored. Results for deleted documents
 are ignored before indexing, so late workers cannot recreate their search entries.
 The index (`OCR_INDEX_NAME`, default `paperless-documents`) contains `id`, `content`,
@@ -166,12 +174,12 @@ new or retained jobs dispatch compatible requests. Do not replay old message
 bodies unchanged. Configure Elasticsearch on the backend using
 `ELASTICSEARCH_HOST`, `ELASTICSEARCH_PORT`, `ELASTIC_USER`, and `ELASTIC_PASSWORD`.
 
-The same Elasticsearch instance also stores the worker's log events. The worker
-appends every log event as a JSON line to the file configured by
-`WORKER_LOG_FILE` (optional for native runs); in the compose
-stack that file lives on the shared `worker-logs` volume, which the `logstash`
-service tails and writes to the `paperless-worker-logs-*` index (pipeline in
-`infra/logstash/`). The `kibana` service (bound to
+The same Elasticsearch instance also stores worker log events. Both `ocr-worker`
+and `genai-worker` append each log event as a JSON line to the files configured by
+`OCR_WORKER_LOG_FILE` and `GENAI_WORKER_LOG_FILE` (optional for native runs); in the
+compose stack those files live on the shared `ocr-worker-logs` and `genai-worker-logs`
+volumes, which the `logstash` service tails and writes to the `paperless-worker-logs-*`
+index (pipeline in `infra/logstash/`). The `kibana` service (bound to
 `127.0.0.1:${KIBANA_PORT:-5601}`) provides the UI for both indices.
 
 The **`elastic-agent`** service (a standalone
@@ -206,10 +214,12 @@ have no active trace. Browse the traces in Kibana's *Observability → APM* app
 (http://localhost:5601), or alongside the logs in *Analytics → Discover* with
 the `traces-apm.*` data view.
 
-Worker behaviour is configured with `WORKER_ENABLED`, `OCR_TESSERACT_LANGUAGES`,
+Worker behaviour is configured with `OCR_WORKER_ENABLED`, `OCR_TESSERACT_LANGUAGES`,
 `OCR_DPI`, `OCR_PROCESS_TIMEOUT`, `OCR_FINAL_STATUS`, `OCR_LEASE_DURATION`, `OCR_RETRY_DELAY`, `OCR_MAX_ATTEMPTS`,
-`ELASTICSEARCH_HOST`, `ELASTICSEARCH_PORT`, `ELASTIC_USER`, `ELASTIC_PASSWORD`,
-`OCR_INDEX_NAME`, `WORKER_LOG_FILE`, and `OTEL_EXPORTER_OTLP_ENDPOINT`.
+`GENAI_WORKER_ENABLED`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_TEMPERATURE`,
+`GENAI_MAX_INPUT_CHARACTERS`, `GENAI_DISPATCH_ENABLED`, `GENAI_DISPATCH_DELAY`, `GENAI_LEASE_DURATION`,
+`GENAI_RETRY_DELAY`, `GENAI_MAX_ATTEMPTS`, `ELASTICSEARCH_HOST`, `ELASTICSEARCH_PORT`, `ELASTIC_USER`,
+`ELASTIC_PASSWORD`, `OCR_INDEX_NAME`, `OCR_WORKER_LOG_FILE`, `GENAI_WORKER_LOG_FILE`, and `OTEL_EXPORTER_OTLP_ENDPOINT`.
 
 For a native backend, configure `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USER`,
 and `RABBITMQ_PASS`; Docker Compose supplies the broker hostname automatically.

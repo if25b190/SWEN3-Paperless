@@ -1,0 +1,78 @@
+spring:
+  application:
+    name: genai-worker
+  main:
+    web-application-type: none
+  ai:
+    model:
+      chat: none
+      embedding: none
+      image: none
+      audio:
+        speech: none
+        transcription: none
+      moderation: none
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:paperless}
+    password: ${RABBITMQ_PASS:paperless_secure_password}
+    connection-timeout: 5s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        auto-startup: ${paperless.worker.enabled:true}
+        acknowledge-mode: auto
+        prefetch: 1
+        concurrency: ${GENAI_WORKER_CONCURRENCY:1}
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-retries: 3
+          initial-interval: 1s
+          max-interval: 5s
+          multiplier: 2
+
+paperless:
+  genai:
+    exchange: paperless.genai
+    queue: paperless.genai.requests
+    routing-key: document.ocr.completed
+    result-queue: paperless.genai.results
+    result-routing-key: document.genai.result
+    dead-letter-exchange: paperless.genai.dead-letter
+    dead-letter-queue: paperless.genai.failed
+    confirm-timeout: 5s
+  worker:
+    enabled: ${GENAI_WORKER_ENABLED:true}
+    api-key: ${OPENAI_API_KEY:}
+    base-url: ${OPENAI_BASE_URL:https://api.mistral.ai/v1}
+    model: ${OPENAI_MODEL:mistral-small-latest}
+    temperature: ${OPENAI_TEMPERATURE:0.3}
+    max-input-characters: ${GENAI_MAX_INPUT_CHARACTERS:30000}
+
+logging:
+  file:
+    name: ${GENAI_WORKER_LOG_FILE:}
+  structured:
+    format:
+      file: ecs
+    json:
+      rename:
+        trace_id: trace.id
+        span_id: span.id
+  logback:
+    rollingpolicy:
+      file-name-pattern: ${GENAI_WORKER_LOG_FILE:genai-worker.json}.%d{yyyy-MM-dd}.%i
+      max-file-size: 10MB
+      max-history: 7
+      total-size-cap: 100MB
+  level:
+    at.fhtw.swen3.paperless: ${PAPERLESS_LOG_LEVEL:INFO}
+  pattern:
+    # trace_id is injected into the MDC by the OpenTelemetry Java agent's
+    # Logback MDC instrumentation (see Dockerfile).
+    level: "%5p [trace_id=%X{trace_id:-none}]"
