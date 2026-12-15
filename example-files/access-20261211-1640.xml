@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Minimal entries: resource and ip-address are optional; timestamp,
+     username, and action are required. -->
+<access-log>
+    <entry>
+        <timestamp>2026-12-11T16:40:00Z</timestamp>
+        <username>carol</username>
+        <action>SEARCH_PERFORMED</action>
+    </entry>
+    <entry>
+        <timestamp>2026-12-11T16:44:12Z</timestamp>
+        <username>carol</username>
+        <action>DOCUMENT_VIEWED</action>
+        <resource>documents/0e1f2a3b-4c5d-4e6f-8a9b-0c1d2e3f4a5b</resource>
+    </entry>
+</access-log>

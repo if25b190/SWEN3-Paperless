@@ -100,6 +100,46 @@ services:
       - ocr-worker-logs:/var/log/ocr-worker
       - document-files:/tmp/paperless-documents
 
+  schedule-service:
+    build:
+      context: ./schedule-service
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    # The backend owns the Flyway migrations; it must have started (and applied
+    # V7) before this service can validate its JPA mapping. restart: unless-stopped
+    # covers the startup race while the backend is still migrating.
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    env_file:
+      - .env.local
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/paperless
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-paperless}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-paperless_secure_password}
+      SCHEDULE_SERVICE_ENABLED: ${SCHEDULE_SERVICE_ENABLED:-true}
+      SCHEDULE_CRON: ${SCHEDULE_CRON:-0 */5 * * * *}
+      ACCESS_LOG_DIR: /var/log/paperless/access-logs
+      SCHEDULE_FILENAME_PATTERNS: ${SCHEDULE_FILENAME_PATTERNS:-access-*.xml}
+      SCHEDULE_SERVICE_LOG_FILE: /var/log/schedule-service/schedule-service.json
+      # OpenTelemetry Java agent (baked into the image, see Dockerfile).
+      JAVA_OPTS: -javaagent:/opt/otel/opentelemetry-javaagent.jar
+      OTEL_SERVICE_NAME: schedule-service
+      # The agent appends /v1/traces to the endpoint for the http/protobuf
+      # protocol, which is what the APM server's standalone intake accepts.
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      # Only traces are consumed by the stack; metrics and logs stay disabled
+      # (application logs are already collected by the Elastic Agent).
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      # OTLP HTTP endpoint of the APM server intake.
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://apm-server:8200
+    volumes:
+      - schedule-service-logs:/var/log/schedule-service
+      - access-logs:/var/log/paperless/access-logs
+
   genai-worker:
     build:
       context: ./genai-worker
@@ -401,6 +441,8 @@ volumes:
   kibana-data:
   ocr-worker-logs:
   genai-worker-logs:
+  schedule-service-logs:
+  access-logs:
   postgres-data:
   rabbitmq-lib:
     driver: local

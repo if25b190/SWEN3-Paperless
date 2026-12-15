@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<access-log>
+    <entry>
+        <timestamp>2026-12-11T08:01:14Z</timestamp>
+        <username>alice</username>
+        <action>LOGIN</action>
+        <ip-address>10.0.0.5</ip-address>
+    </entry>
+    <entry>
+        <timestamp>2026-12-11T08:03:41Z</timestamp>
+        <username>alice</username>
+        <action>DOCUMENT_VIEWED</action>
+        <resource>documents/3f8a1c2e-9b4d-4f6a-8e2b-1d5c7a9e0f31</resource>
+        <ip-address>10.0.0.5</ip-address>
+    </entry>
+    <entry>
+        <timestamp>2026-12-11T08:07:02Z</timestamp>
+        <username>bob</username>
+        <action>DOCUMENT_UPLOADED</action>
+        <resource>documents/7c3d9e1a-2f4b-4c8d-9a6e-5b1f0d8c7e42</resource>
+        <ip-address>10.0.0.6</ip-address>
+    </entry>
+    <entry>
+        <timestamp>2026-12-11T08:11:55Z</timestamp>
+        <username>carol</username>
+        <action>DOCUMENT_DOWNLOADED</action>
+        <resource>documents/3f8a1c2e-9b4d-4f6a-8e2b-1d5c7a9e0f31</resource>
+        <ip-address>192.168.1.23</ip-address>
+    </entry>
+</access-log>

@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - GenAI dispatch/result feature package with RabbitMQ messaging and job attempt tracking.
+- Flyway V7 `access_log_history` table for the schedule-service, which records one
+  history row per XML access-log entry and deletes the processed file.
 
 ## [0.0.4-SNAPSHOT]
 

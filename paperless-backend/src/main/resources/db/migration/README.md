@@ -28,3 +28,8 @@ upgrading both applications; the broker contract now requires an attemptId.
 
 V6 adds the `genai_jobs` outbox table for asynchronous GenAI summarization and
 backfills recovery jobs for documents currently in `GENAI_IN_PROGRESS`.
+
+V7 adds the `access_log_history` table for the schedule-service, which records
+one history row per access log entry parsed from an XML access-log file and
+deletes the file afterwards. The schedule-service owns no schema and runs with
+`ddl-auto: validate`; start the backend (which applies this migration) before it.

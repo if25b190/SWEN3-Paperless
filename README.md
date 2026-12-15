@@ -40,6 +40,7 @@ This starts:
 - **`backend`**: Spring Boot REST API
 - **`ocr-worker`**: OCR worker - consumes OCR jobs from RabbitMQ and extracts text with Ghostscript + Tesseract
 - **`genai-worker`**: GenAI worker - consumes OCR-completed jobs from RabbitMQ and generates document summaries via Mistral AI
+- **`schedule-service`**: Access-log processor - periodically parses XML access logs from a drop folder into the `access_log_history` table and removes processed files
 - **`ui`**: Next.js frontend application
 - **`db`**: PostgreSQL 18 database
 - **`rabbitmq`**: RabbitMQ broker with the management UI
@@ -234,6 +235,38 @@ broker check as well, from `paperless-backend` with broker credentials configure
 ```bash
 PAPERLESS_RABBITMQ_TEST=true ./gradlew test --tests '*RabbitOcrMessagePublisherIntegrationTest'
 ```
+
+### Access-Log Processing (`schedule-service`)
+
+The **`schedule-service`** application (`schedule-service`) periodically scans a
+drop folder for XML access logs, records one history row per `<entry>` in the
+`access_log_history` table (created by Flyway migration `V7`), and deletes each
+file after it is processed. The schema is owned by the backend; the service
+validates its JPA mapping at startup and must start after the backend.
+
+```xml
+<access-log>
+    <entry>
+        <timestamp>2026-12-11T10:15:30Z</timestamp>
+        <username>alice</username>
+        <action>DOCUMENT_VIEWED</action>
+        <resource>documents/abc</resource>
+        <ip-address>10.0.0.5</ip-address>
+    </entry>
+</access-log>
+```
+
+`timestamp`, `username`, and `action` are required; `resource` and `ip-address`
+are optional. History is written before the file is deleted, so a crash between
+the two re-processes the file rather than losing the log. Unparsable files stay
+in the folder and are logged at `WARN` for inspection.
+
+Behaviour is configured with `SCHEDULE_SERVICE_ENABLED` (default `true`),
+`SCHEDULE_CRON` (Spring cron, default `0 */5 * * * *` - every five minutes),
+`ACCESS_LOG_DIR` (Compose mounts the shared `access-logs` volume at
+`/var/log/paperless/access-logs`), `SCHEDULE_FILENAME_PATTERNS` (comma-separated
+glob patterns, default `access-*.xml`), and `SCHEDULE_SERVICE_LOG_FILE`.
+The XML parser rejects DTDs and external entities.
 
 ---
 
