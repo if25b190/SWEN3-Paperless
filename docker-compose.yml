@@ -123,6 +123,7 @@ services:
       SCHEDULE_CRON: ${SCHEDULE_CRON:-0 */5 * * * *}
       ACCESS_LOG_DIR: /var/log/paperless/access-logs
       SCHEDULE_FILENAME_PATTERNS: ${SCHEDULE_FILENAME_PATTERNS:-access-*.xml}
+      SCHEDULE_CHUNK_SIZE: ${SCHEDULE_CHUNK_SIZE:-10}
       SCHEDULE_SERVICE_LOG_FILE: /var/log/schedule-service/schedule-service.json
       # OpenTelemetry Java agent (baked into the image, see Dockerfile).
       JAVA_OPTS: -javaagent:/opt/otel/opentelemetry-javaagent.jar

@@ -1,5 +1,6 @@
 package at.fhtw.swen3.paperless.schedule.config
 
+import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
 import org.springframework.boot.context.properties.ConfigurationProperties
@@ -18,4 +19,7 @@ data class ScheduleServiceProperties(
     // Glob patterns matched against file names, e.g. "access-*.xml".
     @field:NotEmpty
     val filenamePatterns: List<String> = listOf("access-*.xml"),
+    // Number of access-log files processed per batch chunk (one transaction each).
+    @field:Min(1)
+    val chunkSize: Int = 10,
 )

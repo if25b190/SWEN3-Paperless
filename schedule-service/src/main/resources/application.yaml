@@ -1,6 +1,10 @@
 spring:
   application:
     name: schedule-service
+  batch:
+    # Jobs are launched by the scheduler, not at startup.
+    job:
+      enabled: false
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/paperless}
     username: ${SPRING_DATASOURCE_USERNAME:paperless}
@@ -22,6 +26,7 @@ paperless:
     cron: ${SCHEDULE_CRON:0 */5 * * * *}
     access-log-dir: ${ACCESS_LOG_DIR:/tmp/paperless-access-logs}
     filename-patterns: ${SCHEDULE_FILENAME_PATTERNS:access-*.xml}
+    chunk-size: ${SCHEDULE_CHUNK_SIZE:10}
 
 logging:
   file:

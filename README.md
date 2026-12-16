@@ -239,10 +239,18 @@ PAPERLESS_RABBITMQ_TEST=true ./gradlew test --tests '*RabbitOcrMessagePublisherI
 ### Access-Log Processing (`schedule-service`)
 
 The **`schedule-service`** application (`schedule-service`) periodically scans a
-drop folder for XML access logs, records one history row per `<entry>` in the
-`access_log_history` table (created by Flyway migration `V7`), and deletes each
-file after it is processed. The schema is owned by the backend; the service
-validates its JPA mapping at startup and must start after the backend.
+drop folder for XML access logs and processes them with Spring Batch: the
+scheduler launches the `accessLogJob` on each cron tick, and a chunk-oriented
+step reads pending files (`AccessLogFileItemReader`), parses each `<entry>` with
+the hardened JDK DOM parser (`AccessLogFileItemProcessor`), and records one
+history row per entry in the `access_log_history` table (created by Flyway
+migration `V7`) plus deletes the file (`AccessLogHistoryItemWriter`). Files are
+processed in configurable chunks (`SCHEDULE_CHUNK_SIZE`, default `10`); each
+chunk commits in its own transaction and files are deleted only after their
+chunk's commit. Job metadata is kept in memory (`ResourcelessJobRepository`), so
+no `BATCH_*` tables are needed in the shared schema. The schema is owned by the
+backend; the service validates its JPA mapping at startup and must start after
+the backend.
 
 ```xml
 <access-log>
@@ -265,7 +273,8 @@ Behaviour is configured with `SCHEDULE_SERVICE_ENABLED` (default `true`),
 `SCHEDULE_CRON` (Spring cron, default `0 */5 * * * *` - every five minutes),
 `ACCESS_LOG_DIR` (Compose mounts the shared `access-logs` volume at
 `/var/log/paperless/access-logs`), `SCHEDULE_FILENAME_PATTERNS` (comma-separated
-glob patterns, default `access-*.xml`), and `SCHEDULE_SERVICE_LOG_FILE`.
+glob patterns, default `access-*.xml`), `SCHEDULE_CHUNK_SIZE` (files per batch
+chunk, default `10`), and `SCHEDULE_SERVICE_LOG_FILE`.
 The XML parser rejects DTDs and external entities.
 
 ---
