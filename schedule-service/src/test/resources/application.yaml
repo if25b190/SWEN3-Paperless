@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: schedule-service-test
+  batch:
+    # Jobs are launched by the scheduler/tests, not at startup.
+    job:
+      enabled: false
+  datasource:
+    url: jdbc:h2:mem:schedule-service-test;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+paperless:
+  schedule:
+    enabled: false
+    access-log-dir: /tmp/schedule-service-test

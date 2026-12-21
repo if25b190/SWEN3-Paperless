@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: schedule-service
+  batch:
+    # Jobs are launched by the scheduler, not at startup.
+    job:
+      enabled: false
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/paperless}
+    username: ${SPRING_DATASOURCE_USERNAME:paperless}
+    password: ${SPRING_DATASOURCE_PASSWORD:paperless}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      # The schema is owned by the backend's Flyway migrations; this service only writes.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: false
+
+paperless:
+  schedule:
+    enabled: ${SCHEDULE_SERVICE_ENABLED:true}
+    # Spring cron expression (second minute hour day-of-month month day-of-week).
+    cron: ${SCHEDULE_CRON:0 */5 * * * *}
+    access-log-dir: ${ACCESS_LOG_DIR:/tmp/paperless-access-logs}
+    filename-patterns: ${SCHEDULE_FILENAME_PATTERNS:access-*.xml}
+    chunk-size: ${SCHEDULE_CHUNK_SIZE:10}
+
+logging:
+  file:
+    name: ${SCHEDULE_SERVICE_LOG_FILE:}
+  structured:
+    format:
+      file: ecs
+    json:
+      rename:
+        trace_id: trace.id
+        span_id: span.id
+  logback:
+    rollingpolicy:
+      file-name-pattern: ${SCHEDULE_SERVICE_LOG_FILE:schedule-service.json}.%d{yyyy-MM-dd}.%i
+      max-file-size: 10MB
+      max-history: 7
+      total-size-cap: 100MB
+  level:
+    at.fhtw.swen3.paperless: ${PAPERLESS_LOG_LEVEL:INFO}
+  pattern:
+    # trace_id is injected into the MDC by the OpenTelemetry Java agent's
+    # Logback MDC instrumentation (see Dockerfile).
+    level: "%5p [trace_id=%X{trace_id:-none}]"

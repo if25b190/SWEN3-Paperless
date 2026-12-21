@@ -23,26 +23,14 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-paperless_secure_password}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
-      RABBITMQ_USER: ${RABBITMQ_USER:-paperless}
-      RABBITMQ_PASS: ${RABBITMQ_PASS:-paperless_secure_password}
       DOCUMENT_STORAGE_TYPE: s3
       S3_ENDPOINT: http://rustfs:9000
-      S3_REGION: ${S3_REGION:-us-east-1}
-      S3_BUCKET: ${S3_BUCKET:-paperless-documents}
-      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-paperless}
-      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-paperless_secure_password}
+      # App-tunable settings (OCR_*, GENAI_*, ELASTIC_*, S3_REGION/S3_BUCKET,
+      # RABBITMQ_USER/PASS, RUSTFS_* credentials) come from env_file
+      # (.env.local); re-declaring them here would shadow that with
+      # compose-interpolation defaults.
       ELASTICSEARCH_HOST: elasticsearch
       ELASTICSEARCH_PORT: 9200
-      ELASTIC_USER: ${ELASTIC_USER:-elastic}
-      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:-}
-      OCR_INDEX_NAME: ${OCR_INDEX_NAME:-paperless-documents}
-      OCR_FINAL_STATUS: ${OCR_FINAL_STATUS:-GENAI_IN_PROGRESS}
-      OCR_LEASE_DURATION: ${OCR_LEASE_DURATION:-10m}
-      OCR_RETRY_DELAY: ${OCR_RETRY_DELAY:-5s}
-      OCR_MAX_ATTEMPTS: ${OCR_MAX_ATTEMPTS:-4}
-      GENAI_LEASE_DURATION: ${GENAI_LEASE_DURATION:-5m}
-      GENAI_RETRY_DELAY: ${GENAI_RETRY_DELAY:-5s}
-      GENAI_MAX_ATTEMPTS: ${GENAI_MAX_ATTEMPTS:-4}
       # OpenTelemetry Java agent (baked into the image, see Dockerfile).
       JAVA_OPTS: -javaagent:/opt/otel/opentelemetry-javaagent.jar
       OTEL_SERVICE_NAME: paperless
@@ -71,18 +59,10 @@ services:
     environment:
       DOCUMENT_STORAGE_TYPE: s3
       S3_ENDPOINT: http://rustfs:9000
-      S3_REGION: ${S3_REGION:-us-east-1}
-      S3_BUCKET: ${S3_BUCKET:-paperless-documents}
-      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-paperless}
-      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-paperless_secure_password}
+      # OCR_*, S3_REGION/S3_BUCKET and RUSTFS_* credentials come from
+      # env_file (.env.local); re-declaring them here would shadow that.
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
-      RABBITMQ_USER: ${RABBITMQ_USER:-paperless}
-      RABBITMQ_PASS: ${RABBITMQ_PASS:-paperless_secure_password}
-      OCR_WORKER_ENABLED: ${OCR_WORKER_ENABLED:-true}
-      OCR_TESSERACT_LANGUAGES: ${OCR_TESSERACT_LANGUAGES:-eng}
-      OCR_DPI: ${OCR_DPI:-300}
-      OCR_PROCESS_TIMEOUT: ${OCR_PROCESS_TIMEOUT:-120s}
       OCR_WORKER_LOG_FILE: /var/log/ocr-worker/ocr-worker.json
       # OpenTelemetry Java agent (baked into the image, see Dockerfile).
       JAVA_OPTS: -javaagent:/opt/otel/opentelemetry-javaagent.jar
@@ -100,6 +80,45 @@ services:
       - ocr-worker-logs:/var/log/ocr-worker
       - document-files:/tmp/paperless-documents
 
+  schedule-service:
+    build:
+      context: ./schedule-service
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    # The backend owns the Flyway migrations; it must have started (and applied
+    # V7) before this service can validate its JPA mapping. restart: unless-stopped
+    # covers the startup race while the backend is still migrating.
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    env_file:
+      - .env.local
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/paperless
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-paperless}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-paperless_secure_password}
+      # SCHEDULE_* settings come from env_file (.env.local); re-declaring them
+      # here would shadow that with compose-interpolation defaults.
+      ACCESS_LOG_DIR: /var/log/paperless/access-logs
+      SCHEDULE_SERVICE_LOG_FILE: /var/log/schedule-service/schedule-service.json
+      # OpenTelemetry Java agent (baked into the image, see Dockerfile).
+      JAVA_OPTS: -javaagent:/opt/otel/opentelemetry-javaagent.jar
+      OTEL_SERVICE_NAME: schedule-service
+      # The agent appends /v1/traces to the endpoint for the http/protobuf
+      # protocol, which is what the APM server's standalone intake accepts.
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      # Only traces are consumed by the stack; metrics and logs stay disabled
+      # (application logs are already collected by the Elastic Agent).
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      # OTLP HTTP endpoint of the APM server intake.
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://apm-server:8200
+    volumes:
+      - schedule-service-logs:/var/log/schedule-service
+      - access-logs:/var/log/paperless/access-logs
+
   genai-worker:
     build:
       context: ./genai-worker
@@ -113,14 +132,10 @@ services:
     environment:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
-      RABBITMQ_USER: ${RABBITMQ_USER:-paperless}
-      RABBITMQ_PASS: ${RABBITMQ_PASS:-paperless_secure_password}
-      GENAI_WORKER_ENABLED: ${GENAI_WORKER_ENABLED:-true}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.mistral.ai/v1}
-      OPENAI_MODEL: ${OPENAI_MODEL:-mistral-small-latest}
-      OPENAI_TEMPERATURE: ${OPENAI_TEMPERATURE:-0.3}
-      GENAI_MAX_INPUT_CHARACTERS: ${GENAI_MAX_INPUT_CHARACTERS:-30000}
+      # GENAI_*, OPENAI_* and RABBITMQ_USER/PASS come from env_file
+      # (.env.local); re-declaring them here would shadow that with
+      # compose-interpolation defaults (an empty OPENAI_API_KEY would
+      # blank the real key).
       GENAI_WORKER_LOG_FILE: /var/log/genai-worker/genai-worker.json
       # OpenTelemetry Java agent (baked into the image, see Dockerfile).
       JAVA_OPTS: -javaagent:/opt/otel/opentelemetry-javaagent.jar
@@ -401,6 +416,8 @@ volumes:
   kibana-data:
   ocr-worker-logs:
   genai-worker-logs:
+  schedule-service-logs:
+  access-logs:
   postgres-data:
   rabbitmq-lib:
     driver: local
